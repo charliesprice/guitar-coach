@@ -97,7 +97,7 @@ for i,(cid,name,root,q,notes,func,rel,voic,prog,prompt) in enumerate(L):
         for si,f in enumerate(frets):
             if f<0: continue
             p=(OPEN[si]+f)%12
-            tones.append({'string':6-si,'fret':f,'tone':'R' if p==rpc else ('3' if p==third else '5')})
+            tones.append({'string':6-si,'fret':f,'tone':'R' if p==rpc else (('♭3' if minor else '3') if p==third else '5')})
         vs.append({'label':label,'frets':frets,'inversion':['root position','first inversion','second inversion'][inv],'tones':tones})
     mov=voic[-1][1]
     shift=-2 if max(mov)>=10 else 2
@@ -118,6 +118,9 @@ for i,(cid,name,root,q,notes,func,rel,voic,prog,prompt) in enumerate(L):
       },
       'apply':{'progression':prog,'prompt':prompt}
     })
+TUNING_M=[40,45,50,55,59,64]
+STRING_BASE=TUNING_M
+exec(open(ROOT/'tools'/'chords_extra.py').read())
 (ROOT/'curriculum').mkdir(exist_ok=True)
 (ROOT/'curriculum'/'chords.json').write_text(json.dumps(out,indent=1,ensure_ascii=False)+'\n')
 exec(open(ROOT/'tools'/'caged_data.py').read())
