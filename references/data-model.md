@@ -87,3 +87,22 @@ Written by the skill from transcripts (id = lesson date).
 ```json
 { "date": "2026-11-08", "summary": "...", "assignments": ["..."], "corrections": ["..."], "newTechniques": ["..."], "songs": ["song ids"], "nextLesson": "2026-11-18" }
 ```
+
+## Chord lessons (Chords tab)
+The curriculum is a fixed, hand-verified list in `curriculum/chords.json`. `tools/build_chords.py` builds it and embeds it in `app/fretwork.html`. `python3 tools/check_chords.py` recomputes every fret from standard tuning (E A D G B E) and fails if a diagram, note list, interval formula, inversion label or exercise answer is wrong. Run it after any change. Claude writes lesson text only. Voicings come from the hand-written list in the build script. **Not yet checked against Applied Guitar Theory or FretJam by opening their pages.** Do that before adding chords beyond triads.
+
+### `config/chordCurriculum`
+```json
+{ "current": "a-minor", "since": "2026-11-26", "status": "active" }
+```
+The chord stays `current` until the user presses "I'm ready to move on". The app never advances it by date.
+
+### `chordProgress/<lessonId>`
+```json
+{ "firstSeen": "2026-11-26", "daysSpent": 3, "lastReviewed": "2026-11-28", "rating": "easy|ok|hard", "exerciseResults": [], "learned": true }
+```
+
+## `earLog/<id>`
+```json
+{ "date": "2026-11-26", "mode": "name|play", "correct": 7, "total": 10 }
+```

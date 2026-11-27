@@ -1,0 +1,1780 @@
+[
+ {
+  "id": "c-major",
+  "order": 1,
+  "stage": "triads",
+  "chord": "C major",
+  "quality": "major",
+  "root": "C",
+  "formula": "1 3 5",
+  "notes": [
+   "C",
+   "E",
+   "G"
+  ],
+  "theory": "C major is built from C, E, G. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In C major, C is the I chord, the home base everything else leans toward or away from.",
+  "relation": "This is the first chord, so it becomes the reference. A major triad is the root, a major third above it (4 semitones), and a perfect fifth above it (7 semitones).",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     -1,
+     3,
+     2,
+     0,
+     1,
+     0
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 1,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note E",
+    "frets": [
+     0,
+     3,
+     2,
+     0,
+     1,
+     0
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 5,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 1,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     -1,
+     5,
+     5,
+     5,
+     8
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 4,
+      "fret": 5,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 5,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 8,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "high on the neck",
+    "frets": [
+     -1,
+     -1,
+     10,
+     9,
+     8,
+     8
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 4,
+      "fret": 10,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 9,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 8,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 8,
+      "tone": "R"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every C on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      8
+     ],
+     "5th string": [
+      3
+     ],
+     "4th string": [
+      10
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build C major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     5,
+     5,
+     3
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets down. What chord do you get?",
+    "shift": -2,
+    "answer": [
+     -1,
+     -1,
+     8,
+     7,
+     6,
+     6
+    ],
+    "target": "B♭ major"
+   }
+  },
+  "apply": {
+   "progression": "Fingerstyle: thumb on the 5th string (C), then fingers on strings 3, 2, 1 in turn. Repeat for 4 bars.",
+   "prompt": "Play the pattern and hum a melody over it using only C, E and G. Which note feels like home, and which one wants to move?"
+  }
+ },
+ {
+  "id": "a-minor",
+  "order": 2,
+  "stage": "triads",
+  "chord": "A minor",
+  "quality": "minor",
+  "root": "A",
+  "formula": "1 ♭3 5",
+  "notes": [
+   "A",
+   "C",
+   "E"
+  ],
+  "theory": "A minor is built from A, C, E. The formula is root, minor third (3 semitones), perfect fifth (7 semitones). The third decides the mood: it is lowered, which gives the darker, minor sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In C major, A minor is the vi chord, its relative minor. In A minor it is the i chord.",
+  "relation": "A minor (A C E) and C major (C E G) share two notes, C and E. Only A and G differ, so moving between them is a small step and sounds smooth.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     -1,
+     0,
+     2,
+     2,
+     1,
+     0
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 1,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "5"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note C",
+    "frets": [
+     -1,
+     3,
+     2,
+     2,
+     1,
+     0
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 3,
+      "tone": "3"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 1,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "5"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     7,
+     7,
+     5,
+     5,
+     5
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 7,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 7,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 5,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 5,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 5,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "high on the neck",
+    "frets": [
+     -1,
+     12,
+     10,
+     9,
+     10,
+     12
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 12,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 10,
+      "tone": "3"
+     },
+     {
+      "string": 3,
+      "fret": 9,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 10,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 12,
+      "tone": "5"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every A on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      5
+     ],
+     "5th string": [
+      0,
+      12
+     ],
+     "4th string": [
+      7
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build A minor on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     2,
+     1,
+     0
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets down. What chord do you get?",
+    "shift": -2,
+    "answer": [
+     -1,
+     10,
+     8,
+     7,
+     8,
+     10
+    ],
+    "target": "G minor"
+   }
+  },
+  "apply": {
+   "progression": "Alternate C and A minor, two bars each, with a steady thumb bass: C on string 5, then A on string 5.",
+   "prompt": "Write four bars that start on C and settle on A minor. Notice how the mood changes while two notes stay the same."
+  }
+ },
+ {
+  "id": "g-major",
+  "order": 3,
+  "stage": "triads",
+  "chord": "G major",
+  "quality": "major",
+  "root": "G",
+  "formula": "1 3 5",
+  "notes": [
+   "G",
+   "B",
+   "D"
+  ],
+  "theory": "G major is built from G, B, D. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In C major, G is the V chord (the dominant), which pulls back to C. In G major it is the I chord.",
+  "relation": "G major (G B D) shares no notes with C major (C E G) except G. Compare it with C and A minor: C to G is the strongest pull in the key.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     3,
+     2,
+     0,
+     0,
+     0,
+     3
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 3,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note B",
+    "frets": [
+     -1,
+     2,
+     0,
+     0,
+     0,
+     3
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 3,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note D",
+    "frets": [
+     -1,
+     -1,
+     0,
+     0,
+     0,
+     3
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 3,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     -1,
+     5,
+     7,
+     8,
+     7
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 4,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 7,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 8,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 7,
+      "tone": "3"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every G on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      3
+     ],
+     "5th string": [
+      10
+     ],
+     "4th string": [
+      5
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build G major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     12,
+     12,
+     10
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?",
+    "shift": 2,
+    "answer": [
+     -1,
+     -1,
+     7,
+     9,
+     10,
+     9
+    ],
+    "target": "A major"
+   }
+  },
+  "apply": {
+   "progression": "Play C | G | Am | G, one bar each, bass on the root of each chord.",
+   "prompt": "Take C | G | Am | G and change just one chord. How does it change the feeling of the whole loop?"
+  }
+ },
+ {
+  "id": "e-minor",
+  "order": 4,
+  "stage": "triads",
+  "chord": "E minor",
+  "quality": "minor",
+  "root": "E",
+  "formula": "1 ♭3 5",
+  "notes": [
+   "E",
+   "G",
+   "B"
+  ],
+  "theory": "E minor is built from E, G, B. The formula is root, minor third (3 semitones), perfect fifth (7 semitones). The third decides the mood: it is lowered, which gives the darker, minor sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In G major, E minor is the vi chord; in C major it is iii. In E minor it is i.",
+  "relation": "E minor (E G B) and G major (G B D) share G and B, the same relative major and minor pairing as C and A minor.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     0,
+     2,
+     2,
+     0,
+     0,
+     0
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note G",
+    "frets": [
+     3,
+     2,
+     2,
+     0,
+     0,
+     0
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 3,
+      "tone": "3"
+     },
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note B",
+    "frets": [
+     -1,
+     2,
+     2,
+     0,
+     0,
+     0
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 0,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     7,
+     5,
+     4,
+     5,
+     7
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 7,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 5,
+      "tone": "3"
+     },
+     {
+      "string": 3,
+      "fret": 4,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 7,
+      "tone": "5"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every E on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      0,
+      12
+     ],
+     "5th string": [
+      7
+     ],
+     "4th string": [
+      2
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build E minor on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     9,
+     8,
+     7
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?",
+    "shift": 2,
+    "answer": [
+     -1,
+     9,
+     7,
+     6,
+     7,
+     9
+    ],
+    "target": "F♯ minor"
+   }
+  },
+  "apply": {
+   "progression": "Play Em | G | C | Am, thumb on the root, fingers rolling over strings 3, 2, 1.",
+   "prompt": "Write a verse that moves between Em and G only. Then add C as the lift into the chorus."
+  }
+ },
+ {
+  "id": "d-major",
+  "order": 5,
+  "stage": "triads",
+  "chord": "D major",
+  "quality": "major",
+  "root": "D",
+  "formula": "1 3 5",
+  "notes": [
+   "D",
+   "F♯",
+   "A"
+  ],
+  "theory": "D major is built from D, F♯, A. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In G major, D is the V chord. In D major it is I.",
+  "relation": "D major (D F♯ A) is the V chord of G, the same relationship as G to C. Compare how G to C and D to G sound.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     -1,
+     -1,
+     0,
+     2,
+     3,
+     2
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 2,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note F♯",
+    "frets": [
+     2,
+     0,
+     0,
+     2,
+     3,
+     2
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 2,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note A",
+    "frets": [
+     -1,
+     0,
+     0,
+     2,
+     3,
+     2
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 2,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     5,
+     4,
+     7,
+     7,
+     5
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 4,
+      "tone": "3"
+     },
+     {
+      "string": 3,
+      "fret": 7,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 7,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 5,
+      "tone": "5"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every D on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      10
+     ],
+     "5th string": [
+      5
+     ],
+     "4th string": [
+      0,
+      12
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build D major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     7,
+     7,
+     5
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?",
+    "shift": 2,
+    "answer": [
+     -1,
+     7,
+     6,
+     9,
+     9,
+     7
+    ],
+    "target": "E major"
+   }
+  },
+  "apply": {
+   "progression": "Play G | D | Em | C (a very common four-chord loop) and let the notes ring.",
+   "prompt": "Use G D Em C and write a new melody that lands on a chord tone at the start of each bar."
+  }
+ },
+ {
+  "id": "a-major",
+  "order": 6,
+  "stage": "triads",
+  "chord": "A major",
+  "quality": "major",
+  "root": "A",
+  "formula": "1 3 5",
+  "notes": [
+   "A",
+   "C♯",
+   "E"
+  ],
+  "theory": "A major is built from A, C♯, E. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In D major, A is the V chord. In A major it is I.",
+  "relation": "A major (A C♯ E) differs from A minor (A C E) by one note: the third rises a semitone from C to C♯. That one note is what makes it major.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     -1,
+     0,
+     2,
+     2,
+     2,
+     0
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "5"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note C♯",
+    "frets": [
+     -1,
+     4,
+     2,
+     2,
+     2,
+     0
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 4,
+      "tone": "3"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "5"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note E",
+    "frets": [
+     0,
+     0,
+     2,
+     2,
+     2,
+     0
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 2,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "5"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     5,
+     7,
+     7,
+     6,
+     5,
+     5
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 5,
+      "fret": 7,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 7,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 6,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 5,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 5,
+      "tone": "R"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every A on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      5
+     ],
+     "5th string": [
+      0,
+      12
+     ],
+     "4th string": [
+      7
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build A major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     2,
+     2,
+     0
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?",
+    "shift": 2,
+    "answer": [
+     7,
+     9,
+     9,
+     8,
+     7,
+     7
+    ],
+    "target": "B major"
+   }
+  },
+  "apply": {
+   "progression": "Play A | D | A | D, then try A | D | A | Am to hear what the changed third does.",
+   "prompt": "Write two bars on A major, then switch to A minor in bar three. Describe in words what the C♯ to C change does."
+  }
+ },
+ {
+  "id": "e-major",
+  "order": 7,
+  "stage": "triads",
+  "chord": "E major",
+  "quality": "major",
+  "root": "E",
+  "formula": "1 3 5",
+  "notes": [
+   "E",
+   "G♯",
+   "B"
+  ],
+  "theory": "E major is built from E, G♯, B. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In A major, E is the V chord. In E major it is I. It is also the V chord of A minor.",
+  "relation": "E major (E G♯ B) differs from E minor (E G B) by one note, the third, just like A major and minor.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     0,
+     2,
+     2,
+     1,
+     0,
+     0
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 1,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note G♯",
+    "frets": [
+     4,
+     2,
+     2,
+     1,
+     0,
+     0
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 4,
+      "tone": "3"
+     },
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 1,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note B",
+    "frets": [
+     -1,
+     2,
+     2,
+     1,
+     0,
+     0
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 2,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 1,
+      "tone": "3"
+     },
+     {
+      "string": 2,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 1,
+      "fret": 0,
+      "tone": "R"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     7,
+     6,
+     4,
+     5,
+     4
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 7,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 6,
+      "tone": "3"
+     },
+     {
+      "string": 3,
+      "fret": 4,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 4,
+      "tone": "3"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every E on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      0,
+      12
+     ],
+     "5th string": [
+      7
+     ],
+     "4th string": [
+      2
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build E major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     9,
+     9,
+     7
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?",
+    "shift": 2,
+    "answer": [
+     -1,
+     9,
+     8,
+     6,
+     7,
+     6
+    ],
+    "target": "F♯ major"
+   }
+  },
+  "apply": {
+   "progression": "Play A | E | D | A, thumb on the root and fingers on the top strings.",
+   "prompt": "Take a riff you already know that uses E and rewrite it with E major swapped for E minor. Which one fits your song?"
+  }
+ },
+ {
+  "id": "d-minor",
+  "order": 8,
+  "stage": "triads",
+  "chord": "D minor",
+  "quality": "minor",
+  "root": "D",
+  "formula": "1 ♭3 5",
+  "notes": [
+   "D",
+   "F",
+   "A"
+  ],
+  "theory": "D minor is built from D, F, A. The formula is root, minor third (3 semitones), perfect fifth (7 semitones). The third decides the mood: it is lowered, which gives the darker, minor sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.",
+  "function": "In C major, D minor is the ii chord. In A minor it is iv. In D minor it is i.",
+  "relation": "D minor (D F A) differs from D major by one note, the third lowered from F♯ to F. It also sits between the chords you know: Am to Dm to E.",
+  "voicings": [
+   {
+    "label": "open",
+    "frets": [
+     -1,
+     -1,
+     0,
+     2,
+     3,
+     1
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 1,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note F",
+    "frets": [
+     1,
+     0,
+     0,
+     2,
+     3,
+     1
+    ],
+    "inversion": "first inversion",
+    "tones": [
+     {
+      "string": 6,
+      "fret": 1,
+      "tone": "3"
+     },
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 1,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "open, bass note A",
+    "frets": [
+     -1,
+     0,
+     0,
+     2,
+     3,
+     1
+    ],
+    "inversion": "second inversion",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 0,
+      "tone": "5"
+     },
+     {
+      "string": 4,
+      "fret": 0,
+      "tone": "R"
+     },
+     {
+      "string": 3,
+      "fret": 2,
+      "tone": "5"
+     },
+     {
+      "string": 2,
+      "fret": 3,
+      "tone": "R"
+     },
+     {
+      "string": 1,
+      "fret": 1,
+      "tone": "3"
+     }
+    ]
+   },
+   {
+    "label": "middle of the neck",
+    "frets": [
+     -1,
+     5,
+     7,
+     7,
+     6,
+     5
+    ],
+    "inversion": "root position",
+    "tones": [
+     {
+      "string": 5,
+      "fret": 5,
+      "tone": "R"
+     },
+     {
+      "string": 4,
+      "fret": 7,
+      "tone": "5"
+     },
+     {
+      "string": 3,
+      "fret": 7,
+      "tone": "R"
+     },
+     {
+      "string": 2,
+      "fret": 6,
+      "tone": "3"
+     },
+     {
+      "string": 1,
+      "fret": 5,
+      "tone": "5"
+     }
+    ]
+   }
+  ],
+  "exercises": {
+   "locate": {
+    "prompt": "Find every D on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.",
+    "answer": {
+     "6th string": [
+      10
+     ],
+     "5th string": [
+      5
+     ],
+     "4th string": [
+      0,
+      12
+     ]
+    }
+   },
+   "build": {
+    "prompt": "Without looking at the diagrams, build D minor on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.",
+    "answer": [
+     -1,
+     -1,
+     -1,
+     7,
+     6,
+     5
+    ]
+   },
+   "transpose": {
+    "prompt": "Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?",
+    "shift": 2,
+    "answer": [
+     -1,
+     7,
+     9,
+     9,
+     8,
+     7
+    ],
+    "target": "E minor"
+   }
+  },
+  "apply": {
+   "progression": "Play Am | Dm | Am | E, a classic minor-key turnaround, with a steady thumb bass.",
+   "prompt": "Write a short minor-key chorus with Am, Dm and E. What does the E major add that E minor would not?"
+  }
+ }
+]

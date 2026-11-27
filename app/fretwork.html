@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Fretwork</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -215,12 +216,23 @@ dialog::backdrop{background:rgba(10,14,12,.45)}
 [hidden]{display:none!important}
 .links{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
 .links a{color:var(--accent)}
+
+/* metronome */
+#metro{position:fixed;right:12px;bottom:12px;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18);font-size:14px;max-width:calc(100vw - 24px)}
+#metro[hidden]{display:none}
+#metro .mhead{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;background:none;border:0;color:var(--ink);font:inherit;width:100%}
+#metro .mbody{padding:4px 12px 12px;display:flex;flex-direction:column;gap:10px}
+#metro .mrow{display:flex;align-items:center;gap:8px}
+#metro input[type=number]{width:72px;font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#metro .dots{display:flex;gap:6px}
+#metro .dot{width:14px;height:14px;border-radius:50%;background:var(--sunk);border:1px solid var(--line)}
+#metro .dot.on{background:var(--accent);border-color:var(--accent)}
 </style>
 
 <header class="top"><div class="wrap topin">
   <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="3" width="24" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 3v20M17 3v20" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M1 9h24M1 14h24M1 19h24" stroke="currentColor" stroke-width="1"/><circle cx="13" cy="11.5" r="2.2" fill="var(--accent)"/></svg>Fretwork</div>
   <nav class="tabs" aria-label="Sections">
-    <button data-tab="today">Today</button><button data-tab="songs">Songs</button><button data-tab="discover">Discover</button><button data-tab="progress">Progress</button>
+    <button data-tab="today">Today</button><button data-tab="songs">Songs</button><button data-tab="discover">Discover</button><button data-tab="ear">Ear</button><button data-tab="chords">Chords</button><button data-tab="caged">CAGED</button><button data-tab="progress">Progress</button>
   </nav>
   <div class="spacer"></div>
   <div class="status" id="status">Connecting…</div>
@@ -276,7 +288,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600)}
 
 /* ---------- state ---------- */
-const S={db:null,ready:false,offline:false,tab:'today',songs:[],drills:[],skills:[],suggestions:[],sessions:[],profile:{dailyGoal:90},
+const S={earLog:[],chordLessons:[],chordProgress:[],chordCur:{},cagedProg:{done:[]},cagedUi:{},ear:null,chordUi:{},db:null,ready:false,offline:false,tab:'today',songs:[],drills:[],skills:[],suggestions:[],sessions:[],profile:{dailyGoal:90},
   session:null,running:null,pendingRender:false,bpmSong:null,confirmDel:null,
   notes:[],sample:null,assets:null,coachBusy:null,coachMsg:'',swapKey:null,noteOpen:new Set(),logF:{part:'',q:''},
   prefs:{date:'',pin:[],skip:[],skills:[],request:''}};
@@ -315,6 +327,9 @@ async function initDb(){
     S.sessions=snap.docs.map(d=>({id:d.id,...clone(d.data())}));
     if(!S.session){const a=S.sessions.find(s=>s.status==='active'&&s.date===today());if(a)S.session=clone(a)}
     onData('sessions',!snap.metadata.fromCache)},onErr);
+  for(const c of ['earLog','chordLessons','chordProgress'])db.collection(c).onSnapshot(snap=>{S[c]=snap.docs.map(d=>({id:d.id,...clone(d.data())}));scheduleRender()},e=>console.warn(e));
+  db.doc('config/chordCurriculum').onSnapshot(x=>{if(x.exists)S.chordCur={...S.chordCur,...clone(x.data())};scheduleRender()},()=>{});
+  db.doc('config/cagedProgress').onSnapshot(x=>{if(x.exists)S.cagedProg={...S.cagedProg,...clone(x.data())};scheduleRender()},()=>{});
   db.doc('config/profile').onSnapshot(s=>{if(s.exists)S.profile={...S.profile,...clone(s.data())};scheduleRender()},()=>{});
   db.collection('notes').orderBy('createdAt','desc').limit(1000).onSnapshot(snap=>{S.notes=snap.docs.map(d=>({id:d.id,...clone(d.data())}));refreshLog();scheduleRender()},e=>console.warn(e));
 }
@@ -505,6 +520,16 @@ function sessionTouched(){return S.session&&S.session.items.some(i=>i.done||i.el
 function shuffle(){if(!S.session||sessionTouched())return;stopTimer();S.session.items=buildPlan(S.session.plannedMinutes,S.session.prefs);S.coachUndo=null;saveSession(true);render()}
 function discardSession(){if(!S.session)return;stopTimer();const id=S.session.id;S.session=null;S.sessions=S.sessions.filter(s=>s.id!==id);del('sessions/'+id);render()}
 function finishSession(){if(!S.session)return;stopTimer();if(coachCtl)coachCtl.abort();S.session.items.forEach(i=>{if(!i.done&&(i.note||'').trim())syncNote(i)});S.swapKey=null;S.noteOpen.clear();S.session.status='done';S.session.finishedAt=new Date().toISOString();saveSession(true);S.lastFinished=clone(S.session);S.sessions=[S.lastFinished,...S.sessions.filter(x=>x.id!==S.session.id)];S.session=null;render()}
+// Time spent on an item that isn't marked done must not vanish when the plan changes (swap, remove, coach rearrange).
+// Returns a finished copy logged for the minutes played, or null if under a minute.
+function bankPartial(it){
+  if(!it||it.done||!(it.elapsedSec>60))return null;
+  const mins=Math.max(1,Math.round(it.elapsedSec/60));
+  const b={...clone(it),key:it.key+'b',done:true,actualMinutes:mins,minutes:mins,sub:it.sub||'Partly done'};
+  delete b._chimed;
+  applyPractice(b,today());syncNote(b);
+  return b;
+}
 function findItem(k){return S.session&&S.session.items.find(i=>i.key===k)}
 
 let tick=null;
@@ -522,6 +547,61 @@ function toggleTimer(k){
 function stopTimer(){if(tick){clearInterval(tick);tick=null}if(S.running){S.running=null;saveSession()}}
 function clockText(it){const left=it.minutes*60-it.elapsedSec;return left>=0?fmtClock(left)+' left':'+'+fmtClock(-left)+' over'}
 let actx=null;
+
+/* ---------- metronome (works during a lesson; synthesized click, no files) ---------- */
+const M={on:false,bpm:80,beats:4,n:0,next:0,timer:null,open:false,touched:false};
+function metroClick(t,accent){
+  const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=accent?1800:1200;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.45,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+  o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.07);
+}
+function metroDot(n){const d=document.querySelectorAll('#metro .dot');d.forEach((x,i)=>x.classList.toggle('on',M.on&&i===n%M.beats))}
+function metroSched(){
+  while(M.next<actx.currentTime+.5){
+    const n=M.n;metroClick(M.next,n%M.beats===0);
+    setTimeout(()=>metroDot(n),Math.max(0,(M.next-actx.currentTime)*1000));
+    M.next+=60/M.bpm;M.n++;
+  }
+}
+function metroStart(){
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){toast('This browser blocked audio');return}
+  M.on=true;M.n=0;M.next=actx.currentTime+.06;metroSched();M.timer=setInterval(metroSched,25);metroUI();
+}
+function metroStop(){M.on=false;clearInterval(M.timer);M.timer=null;metroDot(-1);metroUI()}
+function metroSetBpm(v){v=Math.round(+v);if(!(v>0))return;M.bpm=Math.max(40,Math.min(240,v));M.touched=true;const i=document.getElementById('metro-bpm');if(i&&+i.value!==M.bpm&&document.activeElement!==i)i.value=M.bpm}
+function metroUI(){
+  const el=document.getElementById('metro');if(!el)return;
+  el.querySelector('.mbody').hidden=!M.open;
+  el.querySelector('.mtoggle').textContent=M.on?'Stop':'Start';
+  el.querySelector('.mlabel').textContent='Metronome'+(M.on?' · '+M.bpm+' BPM':'');
+}
+function metroTargetBpm(){ // suggest the song's current tempo for whatever is being timed
+  const it=S.session&&S.running&&findItem(S.running);const so=it&&it.kind==='song'&&S.songs.find(x=>x.id===it.refId);
+  return so&&so.currentBpm?so.currentBpm:null;
+}
+function metroBuild(){
+  if(document.getElementById('metro'))return;
+  const el=document.createElement('div');el.id='metro';el.hidden=true;
+  el.innerHTML=`<button type="button" class="mhead" aria-expanded="false"><span class="mlabel">Metronome</span></button>
+    <div class="mbody" hidden>
+      <div class="mrow"><button type="button" class="btn" data-m="-5">−5</button><button type="button" class="btn" data-m="-1">−1</button>
+        <input id="metro-bpm" type="number" min="40" max="240" value="${M.bpm}" aria-label="Beats per minute">
+        <button type="button" class="btn" data-m="1">+1</button><button type="button" class="btn" data-m="5">+5</button></div>
+      <div class="mrow"><button type="button" class="btn primary mtoggle">Start</button><div class="dots" aria-hidden="true">${[0,1,2,3].map(()=>'<span class="dot"></span>').join('')}</div></div>
+    </div>`;
+  document.body.appendChild(el);
+  el.querySelector('.mhead').addEventListener('click',e=>{M.open=!M.open;el.querySelector('.mhead').setAttribute('aria-expanded',String(M.open));
+    if(M.open&&!M.touched){const t=metroTargetBpm();if(t)metroSetBpm(t),M.touched=false,document.getElementById('metro-bpm').value=M.bpm}
+    metroUI()});
+  el.querySelector('.mtoggle').addEventListener('click',()=>M.on?metroStop():metroStart());
+  el.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{metroSetBpm(M.bpm+ +b.dataset.m);document.getElementById('metro-bpm').value=M.bpm;metroUI()}));
+  el.querySelector('#metro-bpm').addEventListener('input',e=>{metroSetBpm(e.target.value);metroUI()});
+  el.querySelector('#metro-bpm').addEventListener('change',e=>{e.target.value=M.bpm});
+}
+function metroSync(){ // shown while a lesson is in progress; stops when it ends
+  metroBuild();const el=document.getElementById('metro');
+  el.hidden=!S.session;if(!S.session&&M.on)metroStop();
+}
 function chime(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();[660,880].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,actx.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.2,actx.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+i*.18+.5);o.connect(g).connect(actx.destination);o.start(actx.currentTime+i*.18);o.stop(actx.currentTime+i*.18+.55)})}catch(e){}}
 
 // Update a song's or drill's history after it was practised on date d (today, or an earlier day when logged by hand)
@@ -542,22 +622,32 @@ function blockFor(kind,ref){
   if(kind==='drill'&&ref)return ref.warmup?'warmup':'weak';
   return 'free';
 }
-function logPractice(f){
+function logItem(f,i){
   const ref=f.kind==='song'?S.songs.find(x=>x.id===f.refId):f.kind==='drill'?S.drills.find(x=>x.id===f.refId):null;
-  const mins=Math.max(1,Math.min(600,Math.round(+f.minutes||0)));const date=f.date&&f.date<=today()?f.date:today();
-  const it={key:'log0',kind:ref?f.kind:'prompt',refId:ref?ref.id:null,title:ref?ref.title:(f.title||'Free practice').slice(0,80),sub:'Logged',
+  const mins=Math.max(1,Math.min(600,Math.round(+f.minutes||0)));
+  return {key:'log'+i,kind:ref?f.kind:'prompt',refId:ref?ref.id:null,title:ref?ref.title:(f.title||'Free practice').slice(0,80),sub:'Logged',
     skills:ref?(ref.skills||[]):(f.skills||[]),task:'',block:blockFor(f.kind,ref),minutes:mins,actualMinutes:mins,done:true,elapsedSec:0,
     bpm:f.bpm?Math.max(20,Math.min(320,Math.round(+f.bpm))):null,clean:f.clean?+f.clean:null,note:(f.note||'').slice(0,4000),part:(f.part||'').slice(0,60),hasBpm:false,manual:true};
+}
+// One entry can cover several songs/drills, each with its own minutes. Stored as one session with several items.
+function logPracticeMulti(entries,dateIn){
+  entries=entries.filter(f=>+f.minutes>=1);if(!entries.length)return null;
+  const date=dateIn&&dateIn<=today()?dateIn:today();
+  const items=entries.map(logItem);const total=items.reduce((a,i)=>a+i.actualMinutes,0);
   const now=new Date();const id=date+'-log-'+now.getTime().toString(36);
-  const ses={date,startedAt:date===today()?now.toISOString():date+'T12:00:00',finishedAt:now.toISOString(),plannedMinutes:mins,status:'done',manual:true,items:[it]};
+  const ses={date,startedAt:date===today()?now.toISOString():date+'T12:00:00',finishedAt:now.toISOString(),plannedMinutes:total,status:'done',manual:true,items};
   S.sessions=[{id,...ses},...S.sessions];save('sessions/'+id,ses);
-  applyPractice(it,date);
-  if(it.refId&&it.note.trim()){const nid=id+'_log0';const doc={refId:it.refId,kind:it.kind,title:it.title,block:it.block,part:it.part.trim(),text:it.note.trim(),bpm:it.bpm,clean:it.clean,date,sessionId:id,createdAt:now.toISOString()};S.notes=[{id:nid,...doc},...S.notes];save('notes/'+nid,doc)}
+  items.forEach(it=>{
+    applyPractice(it,date);
+    if(it.refId&&it.note.trim()){const nid=id+'_'+it.key;const doc={refId:it.refId,kind:it.kind,title:it.title,block:it.block,part:it.part.trim(),text:it.note.trim(),bpm:it.bpm,clean:it.clean,date,sessionId:id,createdAt:now.toISOString()};S.notes=[{id:nid,...doc},...S.notes];save('notes/'+nid,doc)}
+  });
   return id;
 }
+function logPractice(f){return logPracticeMulti([f],f.date)}
 function deleteLog(id){
   S.sessions=S.sessions.filter(s=>s.id!==id);del('sessions/'+id);
-  const nid=id+'_log0';if(S.notes.some(n=>n.id===nid)){S.notes=S.notes.filter(n=>n.id!==nid);del('notes/'+nid)}
+  S.notes.filter(n=>n.id.startsWith(id+'_log')).forEach(n=>del('notes/'+n.id));
+  S.notes=S.notes.filter(n=>!n.id.startsWith(id+'_log'));
 }
 function openLogPractice(){
   const dlg=$('#dlg');dlg.dataset.id='';dlg.dataset.kind='log';S.confirmDel=null;
@@ -575,20 +665,34 @@ function openLogPractice(){
     <div id="lp-other" class="stack" hidden><label class="f">What was it?<input id="lp-title" placeholder="e.g. Jamming over a blues, learning a new riff"></label>
       <div><div class="eyebrow" style="margin-bottom:6px">Skills it worked</div><div class="skilltoggles" id="lp-skills">${S.skills.map(k=>`<button type="button" data-id="${esc(k.id)}" aria-pressed="false">${esc(k.name)}</button>`).join('')}</div></div></div>
     <div class="lognew" style="grid-template-columns:140px minmax(0,1fr)"><input id="lp-part" placeholder="Part (optional)" aria-label="Which part"><textarea id="lp-note" placeholder="Note (optional): how it went, what to work on next" aria-label="Note"></textarea></div>
-    <div class="row" style="justify-content:flex-end"><button class="btn primary" type="submit">Log it</button></div>
-    ${recent.length?`<div><h3>Recently logged</h3><div class="log" style="margin-top:6px">${recent.map(s=>{const i=(s.items||[])[0]||{};return `<div class="logent"><div class="meta"><span class="mono">${esc(s.date)}</span><span class="mono">${itemMins(i)}m</span>${i.bpm?`<span class="mono">${i.bpm} BPM</span>`:''}<button type="button" class="btn ghost small" style="padding:0 6px;font-size:12px" data-dact="dellog" data-id="${esc(s.id)}">Delete</button></div><div class="txt">${esc(i.title||'')}</div></div>`}).join('')}</div></div>`:''}
+    <div id="lp-extra" class="stack"></div>
+    <div class="row" style="justify-content:space-between"><button type="button" class="btn ghost" id="lp-add">+ Also played something else</button><button class="btn primary" type="submit">Log it</button></div>
+    ${recent.length?`<div><h3>Recently logged</h3><div class="log" style="margin-top:6px">${recent.map(s=>{const its=s.items||[];const i=its[0]||{};const tot=its.reduce((a,x)=>a+itemMins(x),0);return `<div class="logent"><div class="meta"><span class="mono">${esc(s.date)}</span><span class="mono">${tot}m</span>${its.length===1&&i.bpm?`<span class="mono">${i.bpm} BPM</span>`:''}<button type="button" class="btn ghost small" style="padding:0 6px;font-size:12px" data-dact="dellog" data-id="${esc(s.id)}">Delete</button></div><div class="txt">${its.map(x=>esc(x.title||'')+' ('+itemMins(x)+'m)').join(', ')}</div></div>`}).join('')}</div></div>`:''}
   </form>`;
   const other=$('#lp-other');
   $('#lp-what').addEventListener('change',e=>{other.hidden=!e.target.value.startsWith('other:')});
   $('#lp-skills').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'))});
+  const opts=$('#lp-what').innerHTML.replace('<option value="other:">Something else…</option>','');
+  $('#lp-add').addEventListener('click',()=>{
+    const row=document.createElement('div');row.className='row lp-row';row.style.cssText='gap:8px;align-items:flex-end';
+    row.innerHTML=`<label class="f" style="flex:2">Also played<select class="lp-w">${opts}</select></label><label class="f" style="flex:1">Minutes<input class="lp-m" type="number" min="1" max="600" inputmode="numeric"></label><label class="f" style="flex:1">BPM<input class="lp-b" type="number" min="30" max="300" inputmode="numeric"></label><button type="button" class="btn ghost" data-lp-rm aria-label="Remove this row">✕</button>`;
+    row.querySelector('[data-lp-rm]').addEventListener('click',()=>row.remove());
+    $('#lp-extra').appendChild(row)});
   $('#logform').addEventListener('submit',e=>{e.preventDefault();
     const w=$('#lp-what').value;if(!w){toast('Choose what you played');return}
     const m=+$('#lp-min').value;if(!(m>=1)){toast('Enter the minutes');return}
     const kind=w.slice(0,w.indexOf(':'));const refId=w.slice(w.indexOf(':')+1);
     if(kind==='other'&&!$('#lp-title').value.trim()){toast('Say what you practised');return}
-    logPractice({kind,refId,minutes:m,date:$('#lp-date').value,bpm:$('#lp-bpm').value,clean:$('#lp-clean').value,part:$('#lp-part').value,note:$('#lp-note').value,
-      title:$('#lp-title').value.trim(),skills:[...document.querySelectorAll('#lp-skills [aria-pressed="true"]')].map(b=>b.dataset.id)});
-    try{dlg.close()}catch(err){dlg.removeAttribute('open')}toast(`Logged ${m} minutes`);render()});
+    const entries=[{kind,refId,minutes:m,bpm:$('#lp-bpm').value,clean:$('#lp-clean').value,part:$('#lp-part').value,note:$('#lp-note').value,
+      title:$('#lp-title').value.trim(),skills:[...document.querySelectorAll('#lp-skills [aria-pressed="true"]')].map(b=>b.dataset.id)}];
+    for(const r of document.querySelectorAll('#lp-extra .lp-row')){
+      const v=r.querySelector('.lp-w').value,mm=+r.querySelector('.lp-m').value;
+      if(!v&&!mm)continue; // untouched row
+      if(!v||!(mm>=1)){toast('Each extra row needs a song or drill and its minutes');return}
+      entries.push({kind:v.slice(0,v.indexOf(':')),refId:v.slice(v.indexOf(':')+1),minutes:mm,bpm:r.querySelector('.lp-b').value})}
+    const total=entries.reduce((a,x)=>a+(+x.minutes||0),0);
+    logPracticeMulti(entries,$('#lp-date').value);
+    try{dlg.close()}catch(err){dlg.removeAttribute('open')}toast(`Logged ${total} minutes${entries.length>1?' across '+entries.length+' items':''}`);render()});
   try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}
 }
 
@@ -636,14 +740,17 @@ function replaceItem(k,val){
   let n=kind==='song'?songItem(src):drillItem(src);
   if(kind==='song'&&it.focusSkill){const sk=S.skills.find(s=>s.name===it.focusSkill);n=songItem(src,{task:`Play ${src.title} with all your attention on ${it.focusSkill.toLowerCase()}: ${SKILL_CUES[sk&&sk.id]||'focus on this one skill'}.`,skills:sk?[sk.id]:src.skills||[]});n.focusSkill=it.focusSkill}
   const idx=S.session.items.indexOf(it);
-  S.session.items[idx]={...n,block:it.block,minutes:it.minutes,key:it.key+'s',done:false,elapsedSec:0,actualMinutes:null,bpm:null,clean:null,note:it.note||'',part:it.part||''};
+  const banked=bankPartial(it);
+  const left=banked?Math.max(1,it.minutes-banked.actualMinutes):it.minutes;
+  S.session.items.splice(idx,1,...(banked?[banked]:[]),{...n,block:it.block,minutes:left,key:it.key+'s',done:false,elapsedSec:0,actualMinutes:null,bpm:null,clean:null,note:banked?'':it.note||'',part:it.part||''});
   S.swapKey=null;saveSession(true);render();toast('Swapped in '+src.title);
 }
 function removeItem(k){
   const s=S.session;const it=findItem(k);if(!it)return;if(S.running===k)stopTimer();
   const rest=s.items.filter(i=>i!==it&&!i.done);
   if(!rest.length){toast('Keep at least one item');return}
-  let m=it.minutes;s.items=s.items.filter(i=>i!==it);
+  const banked=bankPartial(it);
+  let m=banked?Math.max(0,it.minutes-banked.actualMinutes):it.minutes;s.items=s.items.filter(i=>i!==it);if(banked)s.items.unshift(banked);
   for(let i=0;m>0;i=(i+1)%rest.length,m--)rest[i].minutes++;
   S.swapKey=null;saveSession(true);render();toast('Removed '+it.title+'; its minutes went to the rest');
 }
@@ -731,8 +838,12 @@ function applyCoach(out,R,request){
     for(let i=0;sum<R;i=(i+1)%items.length,sum++)items[i].minutes++;
     for(let i=0,g=0;sum>R&&g<1000;i=(i+1)%items.length,g++){if(items[i].minutes>1){items[i].minutes--;sum--}}}
   const stamp=Date.now().toString(36);
+  if(S.running)stopTimer();
   S.coachUndo=clone(s.items);
-  const done=s.items.filter(i=>i.done);
+  const banked=s.items.map(bankPartial).filter(Boolean);
+  // the undo snapshot must not also keep that time, or undo would count it twice
+  S.coachUndo.forEach(i=>{if(!i.done&&i.elapsedSec>60)i.elapsedSec=0});
+  const done=[...s.items.filter(i=>i.done),...banked];
   s.items=[...done,...items.map((it,i)=>({...it,key:stamp+'c'+i,done:false,elapsedSec:0,actualMinutes:null,bpm:null,clean:null}))];
   if(S.running)stopTimer();
   S.coachMsg=String(out.message||'Plan updated.').slice(0,700);
@@ -748,19 +859,223 @@ function moveStage(id,dir){
   setStage(s,n.k);
 }
 function setStage(s,k){if(s.stage===k)return;const hist=[...(s.stageHistory||[]),{d:today(),stage:k}];patchSong(s.id,{stage:k,stageHistory:hist});toast(`${s.title} → ${STAGE_L[k]}`);render()}
+// Album art for a song, found by title and artist (iTunes Search, works from the browser). Never blocks or breaks adding a song.
+async function findCoverUrl(title,artist){
+  const q=encodeURIComponent((title+' '+(artist||'')).trim());
+  for(const entity of ['album','song']){
+    try{
+      const r=await fetch('https://itunes.apple.com/search?media=music&entity='+entity+'&limit=8&term='+q);
+      if(!r.ok)continue;const j=await r.json();const res=(j.results||[]).filter(x=>x.artworkUrl100);
+      if(!res.length)continue;
+      const a=(artist||'').toLowerCase();
+      const hit=(a&&res.find(x=>(x.artistName||'').toLowerCase().includes(a)))||(a?null:res[0]);
+      if(hit)return hit.artworkUrl100.replace('100x100bb','300x300bb');
+    }catch(e){console.warn('cover lookup failed',e)}
+  }
+  return null;
+}
+async function autoCover(id,force){
+  const so=S.songs.find(x=>x.id===id);if(!so||(so.cover&&!force)||so.coverTried&&!force)return false;
+  const url=await findCoverUrl(so.title,so.artist);
+  if(!url){toast('No album art found for '+so.title+'. You can add one by hand.');return false}
+  let cover=url,coverAssetId=null;
+  if(S.assets){try{const b=await (await fetch(url)).blob();const a=await S.assets.upload(new File([b],id+'.jpg',{type:b.type||'image/jpeg'}));cover=a.url;coverAssetId=a.id}catch(e){console.warn('keeping remote cover',e)}}
+  patchSong(id,coverAssetId?{cover,coverAssetId}:{cover});render();return true;
+}
 function newSong(fields){
   const base=slug(fields.title);let id=base,n=2;while(S.songs.some(s=>s.id===id))id=base+'-'+n++;
   const doc={title:fields.title,artist:fields.artist||'',stage:fields.stage||'learning',skills:fields.skills||[],teaches:fields.teaches||'',notes:fields.notes||'',
     currentBpm:null,targetBpm:null,bpmHistory:[],lastPracticed:null,reviewInterval:2,lastReview:null,stageHistory:[{d:today(),stage:fields.stage||'learning'}],lessonNote:'',lessonUntil:null,addedAt:today()};
-  S.songs.push({id,...doc});save('songs/'+id,doc);return id;
+  S.songs.push({id,...doc});save('songs/'+id,doc);autoCover(id);return id;
 }
+
+
+/* ---------- shared synthesized sound (no audio files) ---------- */
+const midiHz=m=>440*Math.pow(2,(m-69)/12);
+const NOTE_NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const midiName=m=>NOTE_NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1);
+function playTone(hz,at,dur){ // soft plucked tone
+  const c=actx=actx||new (window.AudioContext||window.webkitAudioContext)();c.resume&&c.resume();
+  const t=c.currentTime+(at||0);dur=dur||1.1;
+  const o=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();o.type='triangle';o2.type='sine';o.frequency.value=hz;o2.frequency.value=hz*2;
+  const g2=c.createGain();g2.gain.value=.25;o2.connect(g2).connect(g);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(c.destination);o.start(t);o2.start(t);o.stop(t+dur+.05);o2.stop(t+dur+.05);
+}
+function playMidis(ms,mode){ // mode: 'seq' (one after another) or 'chord' (strummed together)
+  ms.forEach((m,i)=>playTone(midiHz(m),mode==='chord'?i*.045:i*.7,mode==='chord'?2.2:1.1));
+}
+
+/* ---------- ear training ---------- */
+const INTERVALS=[['m2',1,'minor 2nd'],['M2',2,'major 2nd'],['m3',3,'minor 3rd'],['M3',4,'major 3rd'],['P4',5,'perfect 4th'],['TT',6,'tritone'],['P5',7,'perfect 5th'],['m6',8,'minor 6th'],['M6',9,'major 6th'],['m7',10,'minor 7th'],['M7',11,'major 7th'],['P8',12,'octave']];
+const EAR_N=10;
+function earNew(mode){S.ear={mode,i:0,score:0,done:false,saved:false,q:null,picked:null,revealed:false};earQuestion()}
+function earQuestion(){
+  const e=S.ear;const iv=INTERVALS[Math.floor(Math.random()*INTERVALS.length)];
+  const root=52+Math.floor(Math.random()*16); // E3..G4 (comfortable guitar range)
+  const dir=e.mode==='play'&&Math.random()<.5?-1:1;
+  e.q={iv,root,dir};e.picked=null;e.revealed=false;
+}
+function earPlayQ(){const q=S.ear.q;if(S.ear.mode==='name')playMidis([q.root,q.root+q.iv[1]],'seq');else playMidis([q.root],'seq')}
+function earHear(){const q=S.ear.q;playMidis([q.root,q.root+q.dir*q.iv[1]],'seq');S.ear.revealed=true;render()}
+function earAnswer(sym){
+  const e=S.ear;if(e.picked)return;e.picked=sym;if(sym===e.q.iv[0])e.score++;
+  playMidis([e.q.root,e.q.root+e.q.iv[1]],'seq');render();
+}
+function earNext(){
+  const e=S.ear;e.i++;
+  if(e.i>=EAR_N){e.done=true;earSave()}else earQuestion();
+  render();
+}
+function earSave(){
+  const e=S.ear;if(e.saved)return;e.saved=true;
+  const id=today()+'-'+Date.now().toString(36);const doc={date:today(),mode:e.mode,correct:e.score,total:EAR_N};
+  S.earLog=[{id,...doc},...S.earLog];save('earLog/'+id,doc);
+}
+function earStats(){
+  const by={};for(const r of S.earLog){(by[r.mode]=by[r.mode]||{n:0,c:0,t:0}).n++;by[r.mode].c+=r.correct;by[r.mode].t+=r.total}
+  return by;
+}
+function viewEar(){
+  const e=S.ear;const st=earStats();const lab={name:'Name the interval',play:'Play the interval'};
+  const hist=S.earLog.slice().sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id)).slice(0,6);
+  const histHtml=hist.length?`<div style="margin-top:20px"><h3>Recent rounds</h3><div class="stack" style="margin-top:6px">${hist.map(r=>`<div class="mono" style="font-size:13px">${esc(r.date)} · ${esc(lab[r.mode]||r.mode)} · ${r.correct}/${r.total}</div>`).join('')}</div></div>`:'';
+  const start=`<div class="card" style="margin-top:12px"><h3>${lab.name}</h3><p class="muted" style="margin:4px 0 10px">Hear two notes, then say which interval it was. ${EAR_N} questions.${st.name?` Your average so far: ${Math.round(100*st.name.c/st.name.t)}%.`:''}</p><button class="btn primary" data-act="earstart" data-mode="name">Start</button></div>
+    <div class="card" style="margin-top:12px"><h3>${lab.play}</h3><p class="muted" style="margin:4px 0 10px">You get one note and an interval to find above or below it. Play it on your guitar, then press <em>Hear the answer</em>. You score yourself. ${EAR_N} questions.${st.play?` Your average so far: ${Math.round(100*st.play.c/st.play.t)}%.`:''}</p><button class="btn primary" data-act="earstart" data-mode="play">Start</button></div>`;
+  let body='';
+  if(!e)body=start;
+  else if(e.done)body=`<div class="card" style="margin-top:12px"><h3>Round finished</h3><p style="font-size:22px;margin:6px 0">${e.score} of ${EAR_N}</p><p class="muted">${esc(lab[e.mode])}. Saved to your log.</p><div class="row" style="gap:8px"><button class="btn primary" data-act="earstart" data-mode="${e.mode}">Another round</button><button class="btn" data-act="earexit">Back</button></div></div>`;
+  else{
+    const q=e.q;const head=`<div class="row" style="justify-content:space-between"><span class="eyebrow">Question ${e.i+1} of ${EAR_N}</span><span class="mono">${e.score} correct</span></div>`;
+    if(e.mode==='name'){
+      const right=e.picked===q.iv[0];
+      body=`<div class="card" style="margin-top:12px">${head}<p style="margin:10px 0"><button class="btn primary" data-act="earplay">▶ Play the two notes</button></p>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${INTERVALS.map(x=>`<button class="btn${e.picked&&x[0]===q.iv[0]?' primary':''}" data-act="earans" data-sym="${x[0]}" ${e.picked?'disabled':''} title="${x[2]}">${x[0]}</button>`).join('')}</div>
+        ${e.picked?`<p style="margin:12px 0 0"><strong>${right?'Correct.':'Not quite.'}</strong> It was a ${esc(q.iv[2])} (${q.iv[0]}), ${esc(midiName(q.root))} up to ${esc(midiName(q.root+q.iv[1]))}.</p><p><button class="btn" data-act="earplay">Hear it again</button> <button class="btn primary" data-act="earnext">${e.i+1>=EAR_N?'Finish':'Next'}</button></p>`:''}</div>`;
+    }else{
+      body=`<div class="card" style="margin-top:12px">${head}<p style="margin:10px 0;font-size:18px">Play a <strong>${esc(q.iv[2])}</strong> <strong>${q.dir>0?'above':'below'}</strong> this note.</p>
+        <p><button class="btn primary" data-act="earplay">▶ Play the starting note</button></p>
+        ${e.revealed?`<p style="margin:8px 0">The answer was ${esc(midiName(q.root+q.dir*q.iv[1]))}. Did you get it?</p><div class="row" style="gap:8px"><button class="btn primary" data-act="earself" data-ok="1">Yes</button><button class="btn" data-act="earself" data-ok="0">No</button><button class="btn ghost" data-act="earhear">Hear it again</button></div>`
+        :`<p class="muted" style="margin:8px 0">Find it on your guitar first. Then:</p><button class="btn" data-act="earhear">Hear the answer</button>`}</div>`;
+    }
+    body+=`<p style="margin-top:10px"><button class="btn ghost" data-act="earexit">End this round</button></p>`;
+  }
+  return `<section class="view"><h2>Ear training</h2><p class="muted" style="margin:4px 0 0;max-width:60ch">Short drills for hearing intervals. The sounds are made right in the page.</p>${body}${histHtml}</section>`;
+}
+
+
+/*CHORDS:BEGIN*/const CHORD_LESSONS=[{"id":"c-major","order":1,"stage":"triads","chord":"C major","quality":"major","root":"C","formula":"1 3 5","notes":["C","E","G"],"theory":"C major is built from C, E, G. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In C major, C is the I chord, the home base everything else leans toward or away from.","relation":"This is the first chord, so it becomes the reference. A major triad is the root, a major third above it (4 semitones), and a perfect fifth above it (7 semitones).","voicings":[{"label":"open","frets":[-1,3,2,0,1,0],"inversion":"root position","tones":[{"string":5,"fret":3,"tone":"R"},{"string":4,"fret":2,"tone":"3"},{"string":3,"fret":0,"tone":"5"},{"string":2,"fret":1,"tone":"R"},{"string":1,"fret":0,"tone":"3"}]},{"label":"open, bass note E","frets":[0,3,2,0,1,0],"inversion":"first inversion","tones":[{"string":6,"fret":0,"tone":"3"},{"string":5,"fret":3,"tone":"R"},{"string":4,"fret":2,"tone":"3"},{"string":3,"fret":0,"tone":"5"},{"string":2,"fret":1,"tone":"R"},{"string":1,"fret":0,"tone":"3"}]},{"label":"middle of the neck","frets":[-1,-1,5,5,5,8],"inversion":"second inversion","tones":[{"string":4,"fret":5,"tone":"5"},{"string":3,"fret":5,"tone":"R"},{"string":2,"fret":5,"tone":"3"},{"string":1,"fret":8,"tone":"R"}]},{"label":"high on the neck","frets":[-1,-1,10,9,8,8],"inversion":"root position","tones":[{"string":4,"fret":10,"tone":"R"},{"string":3,"fret":9,"tone":"3"},{"string":2,"fret":8,"tone":"5"},{"string":1,"fret":8,"tone":"R"}]}],"exercises":{"locate":{"prompt":"Find every C on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[8],"5th string":[3],"4th string":[10]}},"build":{"prompt":"Without looking at the diagrams, build C major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,5,5,3]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets down. What chord do you get?","shift":-2,"answer":[-1,-1,8,7,6,6],"target":"B♭ major"}},"apply":{"progression":"Fingerstyle: thumb on the 5th string (C), then fingers on strings 3, 2, 1 in turn. Repeat for 4 bars.","prompt":"Play the pattern and hum a melody over it using only C, E and G. Which note feels like home, and which one wants to move?"}},{"id":"a-minor","order":2,"stage":"triads","chord":"A minor","quality":"minor","root":"A","formula":"1 ♭3 5","notes":["A","C","E"],"theory":"A minor is built from A, C, E. The formula is root, minor third (3 semitones), perfect fifth (7 semitones). The third decides the mood: it is lowered, which gives the darker, minor sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In C major, A minor is the vi chord, its relative minor. In A minor it is the i chord.","relation":"A minor (A C E) and C major (C E G) share two notes, C and E. Only A and G differ, so moving between them is a small step and sounds smooth.","voicings":[{"label":"open","frets":[-1,0,2,2,1,0],"inversion":"root position","tones":[{"string":5,"fret":0,"tone":"R"},{"string":4,"fret":2,"tone":"5"},{"string":3,"fret":2,"tone":"R"},{"string":2,"fret":1,"tone":"3"},{"string":1,"fret":0,"tone":"5"}]},{"label":"open, bass note C","frets":[-1,3,2,2,1,0],"inversion":"first inversion","tones":[{"string":5,"fret":3,"tone":"3"},{"string":4,"fret":2,"tone":"5"},{"string":3,"fret":2,"tone":"R"},{"string":2,"fret":1,"tone":"3"},{"string":1,"fret":0,"tone":"5"}]},{"label":"middle of the neck","frets":[-1,7,7,5,5,5],"inversion":"second inversion","tones":[{"string":5,"fret":7,"tone":"5"},{"string":4,"fret":7,"tone":"R"},{"string":3,"fret":5,"tone":"3"},{"string":2,"fret":5,"tone":"5"},{"string":1,"fret":5,"tone":"R"}]},{"label":"high on the neck","frets":[-1,12,10,9,10,12],"inversion":"root position","tones":[{"string":5,"fret":12,"tone":"R"},{"string":4,"fret":10,"tone":"3"},{"string":3,"fret":9,"tone":"5"},{"string":2,"fret":10,"tone":"R"},{"string":1,"fret":12,"tone":"5"}]}],"exercises":{"locate":{"prompt":"Find every A on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[5],"5th string":[0,12],"4th string":[7]}},"build":{"prompt":"Without looking at the diagrams, build A minor on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,2,1,0]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets down. What chord do you get?","shift":-2,"answer":[-1,10,8,7,8,10],"target":"G minor"}},"apply":{"progression":"Alternate C and A minor, two bars each, with a steady thumb bass: C on string 5, then A on string 5.","prompt":"Write four bars that start on C and settle on A minor. Notice how the mood changes while two notes stay the same."}},{"id":"g-major","order":3,"stage":"triads","chord":"G major","quality":"major","root":"G","formula":"1 3 5","notes":["G","B","D"],"theory":"G major is built from G, B, D. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In C major, G is the V chord (the dominant), which pulls back to C. In G major it is the I chord.","relation":"G major (G B D) shares no notes with C major (C E G) except G. Compare it with C and A minor: C to G is the strongest pull in the key.","voicings":[{"label":"open","frets":[3,2,0,0,0,3],"inversion":"root position","tones":[{"string":6,"fret":3,"tone":"R"},{"string":5,"fret":2,"tone":"3"},{"string":4,"fret":0,"tone":"5"},{"string":3,"fret":0,"tone":"R"},{"string":2,"fret":0,"tone":"3"},{"string":1,"fret":3,"tone":"R"}]},{"label":"open, bass note B","frets":[-1,2,0,0,0,3],"inversion":"first inversion","tones":[{"string":5,"fret":2,"tone":"3"},{"string":4,"fret":0,"tone":"5"},{"string":3,"fret":0,"tone":"R"},{"string":2,"fret":0,"tone":"3"},{"string":1,"fret":3,"tone":"R"}]},{"label":"open, bass note D","frets":[-1,-1,0,0,0,3],"inversion":"second inversion","tones":[{"string":4,"fret":0,"tone":"5"},{"string":3,"fret":0,"tone":"R"},{"string":2,"fret":0,"tone":"3"},{"string":1,"fret":3,"tone":"R"}]},{"label":"middle of the neck","frets":[-1,-1,5,7,8,7],"inversion":"root position","tones":[{"string":4,"fret":5,"tone":"R"},{"string":3,"fret":7,"tone":"5"},{"string":2,"fret":8,"tone":"R"},{"string":1,"fret":7,"tone":"3"}]}],"exercises":{"locate":{"prompt":"Find every G on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[3],"5th string":[10],"4th string":[5]}},"build":{"prompt":"Without looking at the diagrams, build G major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,12,12,10]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?","shift":2,"answer":[-1,-1,7,9,10,9],"target":"A major"}},"apply":{"progression":"Play C | G | Am | G, one bar each, bass on the root of each chord.","prompt":"Take C | G | Am | G and change just one chord. How does it change the feeling of the whole loop?"}},{"id":"e-minor","order":4,"stage":"triads","chord":"E minor","quality":"minor","root":"E","formula":"1 ♭3 5","notes":["E","G","B"],"theory":"E minor is built from E, G, B. The formula is root, minor third (3 semitones), perfect fifth (7 semitones). The third decides the mood: it is lowered, which gives the darker, minor sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In G major, E minor is the vi chord; in C major it is iii. In E minor it is i.","relation":"E minor (E G B) and G major (G B D) share G and B, the same relative major and minor pairing as C and A minor.","voicings":[{"label":"open","frets":[0,2,2,0,0,0],"inversion":"root position","tones":[{"string":6,"fret":0,"tone":"R"},{"string":5,"fret":2,"tone":"5"},{"string":4,"fret":2,"tone":"R"},{"string":3,"fret":0,"tone":"3"},{"string":2,"fret":0,"tone":"5"},{"string":1,"fret":0,"tone":"R"}]},{"label":"open, bass note G","frets":[3,2,2,0,0,0],"inversion":"first inversion","tones":[{"string":6,"fret":3,"tone":"3"},{"string":5,"fret":2,"tone":"5"},{"string":4,"fret":2,"tone":"R"},{"string":3,"fret":0,"tone":"3"},{"string":2,"fret":0,"tone":"5"},{"string":1,"fret":0,"tone":"R"}]},{"label":"open, bass note B","frets":[-1,2,2,0,0,0],"inversion":"second inversion","tones":[{"string":5,"fret":2,"tone":"5"},{"string":4,"fret":2,"tone":"R"},{"string":3,"fret":0,"tone":"3"},{"string":2,"fret":0,"tone":"5"},{"string":1,"fret":0,"tone":"R"}]},{"label":"middle of the neck","frets":[-1,7,5,4,5,7],"inversion":"root position","tones":[{"string":5,"fret":7,"tone":"R"},{"string":4,"fret":5,"tone":"3"},{"string":3,"fret":4,"tone":"5"},{"string":2,"fret":5,"tone":"R"},{"string":1,"fret":7,"tone":"5"}]}],"exercises":{"locate":{"prompt":"Find every E on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[0,12],"5th string":[7],"4th string":[2]}},"build":{"prompt":"Without looking at the diagrams, build E minor on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,9,8,7]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?","shift":2,"answer":[-1,9,7,6,7,9],"target":"F♯ minor"}},"apply":{"progression":"Play Em | G | C | Am, thumb on the root, fingers rolling over strings 3, 2, 1.","prompt":"Write a verse that moves between Em and G only. Then add C as the lift into the chorus."}},{"id":"d-major","order":5,"stage":"triads","chord":"D major","quality":"major","root":"D","formula":"1 3 5","notes":["D","F♯","A"],"theory":"D major is built from D, F♯, A. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In G major, D is the V chord. In D major it is I.","relation":"D major (D F♯ A) is the V chord of G, the same relationship as G to C. Compare how G to C and D to G sound.","voicings":[{"label":"open","frets":[-1,-1,0,2,3,2],"inversion":"root position","tones":[{"string":4,"fret":0,"tone":"R"},{"string":3,"fret":2,"tone":"5"},{"string":2,"fret":3,"tone":"R"},{"string":1,"fret":2,"tone":"3"}]},{"label":"open, bass note F♯","frets":[2,0,0,2,3,2],"inversion":"first inversion","tones":[{"string":6,"fret":2,"tone":"3"},{"string":5,"fret":0,"tone":"5"},{"string":4,"fret":0,"tone":"R"},{"string":3,"fret":2,"tone":"5"},{"string":2,"fret":3,"tone":"R"},{"string":1,"fret":2,"tone":"3"}]},{"label":"open, bass note A","frets":[-1,0,0,2,3,2],"inversion":"second inversion","tones":[{"string":5,"fret":0,"tone":"5"},{"string":4,"fret":0,"tone":"R"},{"string":3,"fret":2,"tone":"5"},{"string":2,"fret":3,"tone":"R"},{"string":1,"fret":2,"tone":"3"}]},{"label":"middle of the neck","frets":[-1,5,4,7,7,5],"inversion":"root position","tones":[{"string":5,"fret":5,"tone":"R"},{"string":4,"fret":4,"tone":"3"},{"string":3,"fret":7,"tone":"R"},{"string":2,"fret":7,"tone":"3"},{"string":1,"fret":5,"tone":"5"}]}],"exercises":{"locate":{"prompt":"Find every D on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[10],"5th string":[5],"4th string":[0,12]}},"build":{"prompt":"Without looking at the diagrams, build D major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,7,7,5]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?","shift":2,"answer":[-1,7,6,9,9,7],"target":"E major"}},"apply":{"progression":"Play G | D | Em | C (a very common four-chord loop) and let the notes ring.","prompt":"Use G D Em C and write a new melody that lands on a chord tone at the start of each bar."}},{"id":"a-major","order":6,"stage":"triads","chord":"A major","quality":"major","root":"A","formula":"1 3 5","notes":["A","C♯","E"],"theory":"A major is built from A, C♯, E. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In D major, A is the V chord. In A major it is I.","relation":"A major (A C♯ E) differs from A minor (A C E) by one note: the third rises a semitone from C to C♯. That one note is what makes it major.","voicings":[{"label":"open","frets":[-1,0,2,2,2,0],"inversion":"root position","tones":[{"string":5,"fret":0,"tone":"R"},{"string":4,"fret":2,"tone":"5"},{"string":3,"fret":2,"tone":"R"},{"string":2,"fret":2,"tone":"3"},{"string":1,"fret":0,"tone":"5"}]},{"label":"open, bass note C♯","frets":[-1,4,2,2,2,0],"inversion":"first inversion","tones":[{"string":5,"fret":4,"tone":"3"},{"string":4,"fret":2,"tone":"5"},{"string":3,"fret":2,"tone":"R"},{"string":2,"fret":2,"tone":"3"},{"string":1,"fret":0,"tone":"5"}]},{"label":"open, bass note E","frets":[0,0,2,2,2,0],"inversion":"second inversion","tones":[{"string":6,"fret":0,"tone":"5"},{"string":5,"fret":0,"tone":"R"},{"string":4,"fret":2,"tone":"5"},{"string":3,"fret":2,"tone":"R"},{"string":2,"fret":2,"tone":"3"},{"string":1,"fret":0,"tone":"5"}]},{"label":"middle of the neck","frets":[5,7,7,6,5,5],"inversion":"root position","tones":[{"string":6,"fret":5,"tone":"R"},{"string":5,"fret":7,"tone":"5"},{"string":4,"fret":7,"tone":"R"},{"string":3,"fret":6,"tone":"3"},{"string":2,"fret":5,"tone":"5"},{"string":1,"fret":5,"tone":"R"}]}],"exercises":{"locate":{"prompt":"Find every A on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[5],"5th string":[0,12],"4th string":[7]}},"build":{"prompt":"Without looking at the diagrams, build A major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,2,2,0]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?","shift":2,"answer":[7,9,9,8,7,7],"target":"B major"}},"apply":{"progression":"Play A | D | A | D, then try A | D | A | Am to hear what the changed third does.","prompt":"Write two bars on A major, then switch to A minor in bar three. Describe in words what the C♯ to C change does."}},{"id":"e-major","order":7,"stage":"triads","chord":"E major","quality":"major","root":"E","formula":"1 3 5","notes":["E","G♯","B"],"theory":"E major is built from E, G♯, B. The formula is root, major third (4 semitones), perfect fifth (7 semitones). The third decides the mood: it is the higher one, which gives the bright, major sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In A major, E is the V chord. In E major it is I. It is also the V chord of A minor.","relation":"E major (E G♯ B) differs from E minor (E G B) by one note, the third, just like A major and minor.","voicings":[{"label":"open","frets":[0,2,2,1,0,0],"inversion":"root position","tones":[{"string":6,"fret":0,"tone":"R"},{"string":5,"fret":2,"tone":"5"},{"string":4,"fret":2,"tone":"R"},{"string":3,"fret":1,"tone":"3"},{"string":2,"fret":0,"tone":"5"},{"string":1,"fret":0,"tone":"R"}]},{"label":"open, bass note G♯","frets":[4,2,2,1,0,0],"inversion":"first inversion","tones":[{"string":6,"fret":4,"tone":"3"},{"string":5,"fret":2,"tone":"5"},{"string":4,"fret":2,"tone":"R"},{"string":3,"fret":1,"tone":"3"},{"string":2,"fret":0,"tone":"5"},{"string":1,"fret":0,"tone":"R"}]},{"label":"open, bass note B","frets":[-1,2,2,1,0,0],"inversion":"second inversion","tones":[{"string":5,"fret":2,"tone":"5"},{"string":4,"fret":2,"tone":"R"},{"string":3,"fret":1,"tone":"3"},{"string":2,"fret":0,"tone":"5"},{"string":1,"fret":0,"tone":"R"}]},{"label":"middle of the neck","frets":[-1,7,6,4,5,4],"inversion":"root position","tones":[{"string":5,"fret":7,"tone":"R"},{"string":4,"fret":6,"tone":"3"},{"string":3,"fret":4,"tone":"5"},{"string":2,"fret":5,"tone":"R"},{"string":1,"fret":4,"tone":"3"}]}],"exercises":{"locate":{"prompt":"Find every E on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[0,12],"5th string":[7],"4th string":[2]}},"build":{"prompt":"Without looking at the diagrams, build E major on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,9,9,7]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?","shift":2,"answer":[-1,9,8,6,7,6],"target":"F♯ major"}},"apply":{"progression":"Play A | E | D | A, thumb on the root and fingers on the top strings.","prompt":"Take a riff you already know that uses E and rewrite it with E major swapped for E minor. Which one fits your song?"}},{"id":"d-minor","order":8,"stage":"triads","chord":"D minor","quality":"minor","root":"D","formula":"1 ♭3 5","notes":["D","F","A"],"theory":"D minor is built from D, F, A. The formula is root, minor third (3 semitones), perfect fifth (7 semitones). The third decides the mood: it is lowered, which gives the darker, minor sound. Every voicing below uses only these three notes, in a different order or doubled. Which note is lowest decides the inversion.","function":"In C major, D minor is the ii chord. In A minor it is iv. In D minor it is i.","relation":"D minor (D F A) differs from D major by one note, the third lowered from F♯ to F. It also sits between the chords you know: Am to Dm to E.","voicings":[{"label":"open","frets":[-1,-1,0,2,3,1],"inversion":"root position","tones":[{"string":4,"fret":0,"tone":"R"},{"string":3,"fret":2,"tone":"5"},{"string":2,"fret":3,"tone":"R"},{"string":1,"fret":1,"tone":"3"}]},{"label":"open, bass note F","frets":[1,0,0,2,3,1],"inversion":"first inversion","tones":[{"string":6,"fret":1,"tone":"3"},{"string":5,"fret":0,"tone":"5"},{"string":4,"fret":0,"tone":"R"},{"string":3,"fret":2,"tone":"5"},{"string":2,"fret":3,"tone":"R"},{"string":1,"fret":1,"tone":"3"}]},{"label":"open, bass note A","frets":[-1,0,0,2,3,1],"inversion":"second inversion","tones":[{"string":5,"fret":0,"tone":"5"},{"string":4,"fret":0,"tone":"R"},{"string":3,"fret":2,"tone":"5"},{"string":2,"fret":3,"tone":"R"},{"string":1,"fret":1,"tone":"3"}]},{"label":"middle of the neck","frets":[-1,5,7,7,6,5],"inversion":"root position","tones":[{"string":5,"fret":5,"tone":"R"},{"string":4,"fret":7,"tone":"5"},{"string":3,"fret":7,"tone":"R"},{"string":2,"fret":6,"tone":"3"},{"string":1,"fret":5,"tone":"5"}]}],"exercises":{"locate":{"prompt":"Find every D on the 6th, 5th and 4th strings between the open string and the 12th fret. Say the note name out loud as you play each one.","answer":{"6th string":[10],"5th string":[5],"4th string":[0,12]}},"build":{"prompt":"Without looking at the diagrams, build D minor on strings 3, 2 and 1 (G, B, high e) with the root as the lowest note. Then name each note you play.","answer":[-1,-1,-1,7,6,5]},"transpose":{"prompt":"Take the last voicing (it has no open strings, so it can slide). Move it 2 frets up. What chord do you get?","shift":2,"answer":[-1,7,9,9,8,7],"target":"E minor"}},"apply":{"progression":"Play Am | Dm | Am | E, a classic minor-key turnaround, with a steady thumb bass.","prompt":"Write a short minor-key chorus with Am, Dm and E. What does the E major add that E minor would not?"}}];/*CHORDS:END*/
+/* ---------- chords: a fixed, hand-verified curriculum (curriculum/chords.json), one lesson at a time ---------- */
+const STRING_MIDI=[40,45,50,55,59,64]; // E2 A2 D3 G3 B3 E4, strings 6 to 1
+const CH_STEPS=[['Recall',2],['Theory',3],['Fretboard',3],['Active',3],['Apply',3],['Wrap-up',1]];
+function chordCurrent(){const id=S.chordCur&&S.chordCur.current;return CHORD_LESSONS.find(l=>l.id===id)||CHORD_LESSONS[0]}
+function chordProg(id){return S.chordProgress.find(x=>x.id===id)}
+function voicingMidis(frets){return frets.map((f,i)=>f>=0?STRING_MIDI[i]+f:null).filter(x=>x!=null)}
+function fretSvg(frets,tones){
+  const played=frets.filter(f=>f>0);const lo=played.length?Math.min(...played):1,hi=played.length?Math.max(...played):1;
+  const start=hi<=4?1:lo;const W=132,H=150,x0=22,dx=17,y0=30,dy=22;
+  const tl={};tones.forEach(t=>tl[6-t.string]=t.tone);
+  let g=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Chord diagram" style="color:var(--ink)">`;
+  for(let i=0;i<6;i++)g+=`<line x1="${x0+i*dx}" y1="${y0}" x2="${x0+i*dx}" y2="${y0+4*dy}" stroke="currentColor" stroke-opacity=".55"/>`;
+  for(let r=0;r<=4;r++)g+=`<line x1="${x0}" y1="${y0+r*dy}" x2="${x0+5*dx}" y2="${y0+r*dy}" stroke="currentColor" stroke-opacity="${r===0&&start===1?1:.4}" stroke-width="${r===0&&start===1?3:1}"/>`;
+  if(start>1)g+=`<text x="${x0-8}" y="${y0+dy*.65}" font-size="11" text-anchor="end" fill="currentColor">${start}</text>`;
+  frets.forEach((f,i)=>{const x=x0+i*dx;
+    if(f<0)g+=`<text x="${x}" y="${y0-9}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity=".6">×</text>`;
+    else if(f===0)g+=`<circle cx="${x}" cy="${y0-11}" r="4.5" fill="none" stroke="currentColor"/><text x="${x}" y="${y0-8}" font-size="0"></text>`;
+    if(f>=0){const lab=tl[i];if(f>0){const y=y0+(f-start+.5)*dy;const root=lab==='R';
+      g+=`<circle cx="${x}" cy="${y}" r="7.5" fill="${root?'var(--accent)':'var(--surface)'}" stroke="${root?'var(--accent)':'currentColor'}"/><text x="${x}" y="${y+3.6}" font-size="10" text-anchor="middle" fill="${root?'var(--on-accent)':'currentColor'}">${lab}</text>`}
+      else if(lab==='R')g+=`<text x="${x}" y="${y0+4*dy+16}" font-size="10" text-anchor="middle" fill="var(--accent)">R</text>`}});
+  return g+'</svg>';
+}
+function chordPrev(L){const i=CHORD_LESSONS.indexOf(L);return i>0?CHORD_LESSONS[i-1]:null}
+function viewChords(){
+  if(!CHORD_LESSONS.length)return `<section class="view"><h2>Chords</h2><div class="empty">The chord curriculum is not loaded.</div></section>`;
+  const cur=chordCurrent();const idx=S.chordUi.view?CHORD_LESSONS.find(l=>l.id===S.chordUi.view):null;const L=idx||cur;
+  const isCur=L===cur;const prev=chordPrev(L);const pr=chordProg(L.id)||{};const n=CHORD_LESSONS.indexOf(L)+1;
+  const since=S.chordCur&&S.chordCur.since;const days=since&&isCur?Math.max(1,Math.round((new Date(today())-new Date(since))/86400000)+1):null;
+  const sec=(i,body)=>`<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3>${i+1}. ${CH_STEPS[i][0]}</h3><span class="mono muted">${CH_STEPS[i][1]} min</span></div>${body}</div>`;
+  const ex=L.exercises;const open=S.chordUi.open||{};
+  const reveal=(k,html)=>open[k]?`<div class="muted" style="margin-top:6px;font-size:14px">${html}</div>`:`<button class="btn small" style="margin-top:6px" data-act="chreveal" data-k="${k}">Check my answer</button>`;
+  const fmt=f=>f.map(x=>x<0?'x':x).join(' ');
+  const recall=isCur?chordRecallHtml(L):`<p class="muted" style="margin:6px 0">Recall questions appear on today's chord.</p>`;
+  const body=`<section class="view"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px"><div><div class="eyebrow">Lesson ${n} of ${CHORD_LESSONS.length} · triads${isCur?'':' · reviewing'}</div><h2 style="margin-top:4px">${esc(L.chord)}</h2>
+      <p class="muted" style="margin:4px 0 0">${esc(L.notes.join(' – '))} · formula ${esc(L.formula)}${days?` · day ${days} on this chord`:''}</p></div>
+      ${isCur?'':`<button class="btn" data-act="chback">Back to today's chord</button>`}</div>
+    ${sec(0,recall)}
+    ${sec(1,`<p style="margin:6px 0">${esc(L.theory)}</p><p style="margin:6px 0"><strong>Function.</strong> ${esc(L.function)}</p><p style="margin:6px 0"><strong>Connection.</strong> ${esc(L.relation)}</p>`)}
+    ${sec(2,`<p class="muted" style="margin:4px 0 8px;font-size:14px">Filled dots marked R are root notes. 3 and 5 are the third and fifth. Press play to hear a voicing.</p><div class="row" style="gap:16px;flex-wrap:wrap;align-items:flex-start">${L.voicings.map((v,i)=>`<div style="text-align:center">${fretSvg(v.frets,v.tones)}<div style="font-size:13px;margin-top:2px"><strong>${esc(v.label)}</strong></div><div class="muted" style="font-size:12px">${esc(v.inversion)}</div><div class="mono muted" style="font-size:12px">${fmt(v.frets)}</div><button class="btn small" style="margin-top:4px" data-act="chplay" data-i="${i}" data-id="${esc(L.id)}">▶ Play</button></div>`).join('')}</div><p class="muted" style="margin:10px 0 0;font-size:14px">Notice that every voicing holds the same three notes. Only the order and the neck position change, and the lowest note names the inversion.</p>`)}
+    ${sec(3,`<div class="stack" style="gap:14px"><div><strong>Locate.</strong> ${esc(ex.locate.prompt)}${reveal('locate',Object.entries(ex.locate.answer).map(([k,v])=>`${esc(k)}: fret ${v.join(', ')}`).join(' · '))}</div>
+      <div><strong>Build.</strong> ${esc(ex.build.prompt)}${reveal('build','Strings 3, 2, 1 at frets '+ex.build.answer.slice(3).join(', ')+'.')}</div>
+      <div><strong>Transpose.</strong> ${esc(ex.transpose.prompt)}${reveal('transpose',esc(ex.transpose.target)+': '+fmt(ex.transpose.answer)+'.')}</div></div>`)}
+    ${sec(4,`<p style="margin:6px 0"><strong>Try it:</strong> ${esc(L.apply.progression)}</p><p style="margin:6px 0"><strong>Songwriting:</strong> ${esc(L.apply.prompt)}</p>`)}
+    ${sec(5,`<p style="margin:6px 0">How did this chord feel today?</p><div class="row" style="gap:8px">${['easy','ok','hard'].map(r=>`<button class="btn${pr.rating===r?' primary':''}" data-act="chrate" data-r="${r}" data-id="${esc(L.id)}">${r==='ok'?'OK':r[0].toUpperCase()+r.slice(1)}</button>`).join('')}</div>
+      ${isCur?`<p class="muted" style="margin:12px 0 6px;font-size:14px">The chord stays the same, day after day, until you decide to move on.</p><button class="btn primary" data-act="chnext">I’m ready to move on</button>`:''}`)}
+    ${CHORD_LESSONS.indexOf(cur)>0?`<div style="margin-top:20px"><h3>Chords you have learned</h3><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${CHORD_LESSONS.slice(0,CHORD_LESSONS.indexOf(cur)).map(l=>`<button class="btn small" data-act="chview" data-id="${esc(l.id)}">${esc(l.chord)}${chordProg(l.id)&&chordProg(l.id).rating?' · '+esc(chordProg(l.id).rating):''}</button>`).join('')}</div></div>`:''}
+  </section>`;
+  return body;
+}
+// Recall: earlier chords come back, weighted toward the ones rated hard or not seen for a while.
+function recallPicks(L){
+  const learned=CHORD_LESSONS.slice(0,CHORD_LESSONS.indexOf(L));
+  const w=x=>{const p=chordProg(x.id)||{};const r=p.rating==='hard'?3:p.rating==='ok'?2:1;const miss=(p.exerciseResults||[]).filter(e=>e.type==='recall'&&!e.correct).length;
+    return r*3+miss*2+Math.min(daysSince(p.lastReviewed||p.firstSeen),14)/2};
+  const day=today();const pick=S.chordUi.recallDay===day&&S.chordUi.recallIds?S.chordUi.recallIds:null;
+  if(pick)return pick.map(id=>CHORD_LESSONS.find(l=>l.id===id)).filter(Boolean);
+  const ids=[...learned].sort((a,b)=>w(b)-w(a)).slice(0,Math.min(2,learned.length)).map(x=>x.id);
+  S.chordUi.recallDay=day;S.chordUi.recallIds=ids;return ids.map(id=>CHORD_LESSONS.find(l=>l.id===id));
+}
+function chordRecallHtml(L){
+  const idx=CHORD_LESSONS.indexOf(L);
+  if(idx===0)return `<p style="margin:6px 0" class="muted">This is the first lesson, so there is nothing to recall yet. Later lessons start by asking about earlier chords.</p>`;
+  const review=idx>=3&&idx%3===0?CHORD_LESSONS.slice(idx-3,idx):null;
+  const picks=recallPicks(L);const res=S.chordUi.recall||{};
+  const card=l=>{const r=res[l.id];return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--sunk)"><div><strong>${esc(l.chord)}</strong>: name its three notes and play one voicing without looking.</div>
+    ${r?`<div class="muted" style="font-size:14px;margin-top:4px">The notes were ${esc(l.notes.join(' ‑ '))} (${esc(l.formula)}). ${r==='yes'?'Marked: got it.':'Marked: missed. It will come back sooner.'}</div>`
+    :res[l.id+'_open']?`<div class="muted" style="font-size:14px;margin-top:4px">The notes are ${esc(l.notes.join(' ‑ '))} (${esc(l.formula)}).</div><div class="row" style="gap:8px;margin-top:6px"><button class="btn small primary" data-act="chrecall" data-id="${esc(l.id)}" data-ok="1">Got it</button><button class="btn small" data-act="chrecall" data-id="${esc(l.id)}" data-ok="0">Missed it</button></div>`
+    :`<button class="btn small" style="margin-top:6px" data-act="chrecallopen" data-id="${esc(l.id)}">Show the notes</button>`}</div>`};
+  return (review?`<p style="margin:6px 0"><strong>Review day.</strong> You have learned three new chords since the last review: ${review.map(l=>esc(l.chord)).join(', ')}. Play each one, then say how they relate to each other (which notes do they share?).</p>`:'')
+    +`<p style="margin:6px 0">Today's recall${picks.length>1?' (the chords you found hardest, or have not seen in a while)':''}:</p>`+picks.map(card).join('');
+}
+function chordAdvance(){
+  const cur=chordCurrent();const i=CHORD_LESSONS.indexOf(cur);
+  const since=(S.chordCur&&S.chordCur.since)||today();const days=Math.max(1,Math.round((new Date(today())-new Date(since))/86400000)+1);
+  const old=chordProg(cur.id)||{};const doc={firstSeen:old.firstSeen||since,daysSpent:days,lastReviewed:today(),rating:old.rating||null,exerciseResults:old.exerciseResults||[],learned:true};
+  S.chordProgress=[{id:cur.id,...doc},...S.chordProgress.filter(x=>x.id!==cur.id)];save('chordProgress/'+cur.id,doc);
+  if(i+1>=CHORD_LESSONS.length){toast('That was the last chord in this stage. It stays on screen for review.');return}
+  const nx=CHORD_LESSONS[i+1];S.chordCur={current:nx.id,since:today(),status:'active'};save('config/chordCurriculum',S.chordCur);
+  S.chordUi={};toast('Next chord: '+nx.chord);
+}
+
+
+/*CAGED:BEGIN*/const CAGED_STEPS=[{"id":"c-shape","order":1,"shape":"C shape","origin":"C","key":"C major","frets":[-1,3,2,0,1,0],"tones":[{"string":5,"fret":3,"tone":"R"},{"string":4,"fret":2,"tone":"3"},{"string":3,"fret":0,"tone":"5"},{"string":2,"fret":1,"tone":"R"},{"string":1,"fret":0,"tone":"3"}],"region":"frets 0 to 3","blurb":"The open C chord. This is where the system starts.","relation":"The C shape holds C E G with the root on the 5th string. Learn it first because you already know it.","exercise":{"prompt":"Move this same shape so the chord is D major (up 2 frets). Open strings become part of a barre. Which frets do you play?","shift":2,"answer":[-1,5,4,2,3,2],"target":"D major"},"active":"Play the shape, then name each note out loud (root, third, fifth). Then find the same root note one shape up."},{"id":"a-shape","order":2,"shape":"A shape","origin":"A","key":"C major","frets":[-1,3,5,5,5,3],"tones":[{"string":5,"fret":3,"tone":"R"},{"string":4,"fret":5,"tone":"5"},{"string":3,"fret":5,"tone":"R"},{"string":2,"fret":5,"tone":"3"},{"string":1,"fret":3,"tone":"5"}],"region":"frets 3 to 5","blurb":"The A major chord moved up so its root lands on C (the 5th string, 3rd fret).","relation":"This is the open A major shape x02220 slid up three frets with a barre. It sits just above the C shape: both have the root on the 5th string, so you can slide between them.","exercise":{"prompt":"Move this same shape so the chord is D major (up 2 frets). Open strings become part of a barre. Which frets do you play?","shift":2,"answer":[-1,5,7,7,7,5],"target":"D major"},"active":"Play the shape, then name each note out loud (root, third, fifth). Then find the same root note one shape up."},{"id":"g-shape","order":3,"shape":"G shape","origin":"G","key":"C major","frets":[8,7,5,5,5,8],"tones":[{"string":6,"fret":8,"tone":"R"},{"string":5,"fret":7,"tone":"3"},{"string":4,"fret":5,"tone":"5"},{"string":3,"fret":5,"tone":"R"},{"string":2,"fret":5,"tone":"3"},{"string":1,"fret":8,"tone":"R"}],"region":"frets 5 to 8","blurb":"The G major chord moved up so its root lands on C (the 6th string, 8th fret).","relation":"This is the open G shape 320003 stretched up the neck. It overlaps the A shape: the G and C strings share notes with it.","exercise":{"prompt":"Move this same shape so the chord is D major (up 2 frets). Open strings become part of a barre. Which frets do you play?","shift":2,"answer":[10,9,7,7,7,10],"target":"D major"},"active":"Play the shape, then name each note out loud (root, third, fifth). Then find the same root note one shape up."},{"id":"e-shape","order":4,"shape":"E shape","origin":"E","key":"C major","frets":[8,10,10,9,8,8],"tones":[{"string":6,"fret":8,"tone":"R"},{"string":5,"fret":10,"tone":"5"},{"string":4,"fret":10,"tone":"R"},{"string":3,"fret":9,"tone":"3"},{"string":2,"fret":8,"tone":"5"},{"string":1,"fret":8,"tone":"R"}],"region":"frets 8 to 10","blurb":"The E major chord as a barre, root on the 6th string at the 8th fret.","relation":"This is the open E shape 022100 with a barre. It is the most common barre chord and it links the G shape below to the D shape above.","exercise":{"prompt":"Move this same shape so the chord is D major (up 2 frets). Open strings become part of a barre. Which frets do you play?","shift":2,"answer":[10,12,12,11,10,10],"target":"D major"},"active":"Play the shape, then name each note out loud (root, third, fifth). Then find the same root note one shape up."},{"id":"d-shape","order":5,"shape":"D shape","origin":"D","key":"C major","frets":[-1,-1,10,12,13,12],"tones":[{"string":4,"fret":10,"tone":"R"},{"string":3,"fret":12,"tone":"5"},{"string":2,"fret":13,"tone":"R"},{"string":1,"fret":12,"tone":"3"}],"region":"frets 10 to 13","blurb":"The D major chord moved up so its root lands on C (the 4th string, 10th fret).","relation":"This is the open D shape xx0232 slid up the neck. After this shape, the pattern repeats an octave higher, back to the C shape at the 12th fret.","exercise":{"prompt":"Move this same shape so the chord is D major (up 2 frets). Open strings become part of a barre. Which frets do you play?","shift":2,"answer":[-1,-1,12,14,15,14],"target":"D major"},"active":"Play the shape, then name each note out loud (root, third, fifth). Then find the same root note one shape up."}];/*CAGED:END*/
+/* ---------- CAGED: the five open-chord shapes, linked up the neck in the key of C ---------- */
+function cagedDone(){return new Set((S.cagedProg&&S.cagedProg.done)||[])}
+function cagedCurrentIdx(){const d=cagedDone();let i=0;while(i<CAGED_STEPS.length&&d.has(CAGED_STEPS[i].id))i++;return i}
+function viewCaged(){
+  if(!CAGED_STEPS.length)return `<section class="view"><h2>CAGED</h2><div class="empty">The CAGED path is not loaded.</div></section>`;
+  const done=cagedDone();const cur=cagedCurrentIdx();const u=S.cagedUi;
+  const fmt=f=>f.map(x=>x<0?'x':x).join(' ');
+  const steps=CAGED_STEPS.map((st,i)=>{
+    const locked=i>cur&&!done.has(st.id);const isDone=done.has(st.id);
+    if(locked)return `<div class="card" style="margin-top:12px;opacity:.55"><div class="row" style="justify-content:space-between"><h3>${i+1}. ${esc(st.shape)}</h3><span class="mono muted">locked</span></div><p class="muted" style="margin:4px 0 0;font-size:14px">Finish step ${i} to unlock.</p></div>`;
+    const open=u.open===st.id||(u.open==null&&i===cur);const rev=u['r'+st.id];
+    return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><h3>${i+1}. ${esc(st.shape)} <span class="muted" style="font-weight:400">· ${esc(st.region)}</span></h3><button class="btn small ghost" data-act="cgtoggle" data-id="${esc(st.id)}">${open?'Hide':'Open'}${isDone?' · done':''}</button></div>
+    ${open?`<div class="row" style="gap:18px;align-items:flex-start;flex-wrap:wrap;margin-top:8px"><div style="text-align:center">${fretSvg(st.frets,st.tones)}<div class="mono muted" style="font-size:12px">${fmt(st.frets)}</div><button class="btn small" style="margin-top:4px" data-act="cgplay" data-id="${esc(st.id)}">▶ Play</button></div>
+      <div style="flex:1;min-width:220px"><p style="margin:0 0 8px">${esc(st.blurb)}</p><p style="margin:0 0 8px"><strong>How it connects.</strong> ${esc(st.relation)}</p><p style="margin:0 0 8px"><strong>Try it.</strong> ${esc(st.active)}</p>
+      <p style="margin:0 0 6px"><strong>Move it.</strong> ${esc(st.exercise.prompt)}</p>${rev?`<div class="muted" style="font-size:14px">${esc(st.exercise.target)}: ${fmt(st.exercise.answer)}</div>`:`<button class="btn small" data-act="cgreveal" data-id="${esc(st.id)}">Check my answer</button>`}
+      <div style="margin-top:12px">${isDone?`<span class="muted">Marked done.</span> <button class="btn small ghost" data-act="cgundo" data-id="${esc(st.id)}">Undo</button>`:`<button class="btn primary" data-act="cgdone" data-id="${esc(st.id)}">I can play this shape and name its notes</button>`}</div></div></div>`:''}</div>`}).join('');
+  return `<section class="view"><h2>CAGED</h2><p class="muted" style="margin:4px 0 0;max-width:62ch">The same chord, C major, in the five shapes you know from the open position: C, A, G, E, D. Each shape sits higher on the neck than the last, and after D the pattern repeats an octave up. Learn them in order, one step at a time. ${done.size} of ${CAGED_STEPS.length} done.</p>
+    <p class="muted" style="margin:0;font-size:13px;max-width:62ch">Every diagram here is checked by script against standard tuning. The explanations are not yet cross-checked against a published lesson.</p>${steps}</section>`;
+}
+function cagedSet(id,on){const d=cagedDone();on?d.add(id):d.delete(id);S.cagedProg={done:[...d]};save('config/cagedProgress',S.cagedProg);S.cagedUi={...S.cagedUi,open:null}}
 
 /* ---------- views ---------- */
 function render(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
   const m=$('#main');
   if(!S.ready&&!S.offline){m.innerHTML=`<section class="view"><div class="empty">Loading your songs and practice log…</div></section>`;return}
-  m.innerHTML=({today:viewToday,songs:viewSongs,discover:viewDiscover,progress:viewProgress}[S.tab]||viewToday)();
+  m.innerHTML=({today:viewToday,songs:viewSongs,discover:viewDiscover,ear:viewEar,chords:viewChords,caged:viewCaged,progress:viewProgress}[S.tab]||viewToday)();
+  metroSync();
 }
 function chipsFor(ids){const sk=Object.fromEntries(S.skills.map(s=>[s.id,s]));return `<div class="chips">${(ids||[]).filter(i=>sk[i]).map(i=>`<span class="chip${sk[i].focus?' focus':''}">${esc(sk[i].name)}</span>`).join('')}</div>`}
 function offlineBanner(){return !S.db?`<div class="banner">Your data isn't connected in this view, so nothing will be saved. Open Fretwork on claude.ai while signed in.</div>`:''}
@@ -991,6 +1306,7 @@ function openSong(id){
   const mins=songMinutes(id);
   dlg.innerHTML=`<div class="dlg">
     <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">${s.cover?`<img class="cover lg" src="${esc(s.cover)}" alt="">`:''}<div><div class="eyebrow">${STAGE_L[s.stage]||''}</div><h2 style="margin-top:2px">${esc(s.title)}</h2><div class="muted">${esc(s.artist)}</div>
+      ${!s.cover?`<button type="button" class="btn ghost small" style="margin-top:6px;margin-left:-10px" data-dact="findcover" data-id="${esc(s.id)}">Find album art</button>`:''}
       ${S.assets?`<label class="btn ghost small" style="margin-top:6px;margin-left:-10px">${s.cover?'Change cover':'Add cover image'}<input type="file" accept="image/*" id="d-cover" hidden></label>`:''}</div></div><button class="btn ghost" data-dact="close" aria-label="Close">Close</button></div>
     ${lessonActive(s)?`<div class="lesson"><b>From your lesson:</b> ${esc(s.lessonNote)}</div>`:''}
     <div class="fields">
@@ -1083,6 +1399,7 @@ $('#dlg').addEventListener('click',e=>{
   else if(b.dataset.dact==='delnote'){const nid=b.dataset.id;if(S.confirmDel!==nid){S.confirmDel=nid;b.textContent='Delete for good?';return}
     S.notes=S.notes.filter(n=>n.id!==nid);del('notes/'+nid);S.confirmDel=null;refreshLog()}
   else if(b.dataset.dact==='techstart'){startTech(id);openDrill(id)}
+  else if(b.dataset.dact==='findcover'){b.disabled=true;b.textContent='Looking…';autoCover(b.dataset.id,true).then(ok=>{if(ok)openSong(b.dataset.id);else{b.disabled=false;b.textContent='Find album art'}});return}
   else if(b.dataset.dact==='dellog'){const lid=b.dataset.id;if(S.confirmDel!==lid){S.confirmDel=lid;b.textContent='Delete for good?';return}
     deleteLog(lid);S.confirmDel=null;toast('Log deleted');openLogPractice()}
   else if(b.dataset.dact==='retire'){patchDrill(id,{status:'retired'});closeDlg();toast('Taken out of rotation. Its log is kept.')}
@@ -1120,6 +1437,26 @@ $('#main').addEventListener('click',e=>{
   switch(a){
     case 'start':S.lastFinished=null;startSession(+b.dataset.min);break;
     case 'tab':go(b.dataset.tab);break;
+    case 'chrecallopen':{const u=S.chordUi;u.recall={...(u.recall||{}),[b.dataset.id+'_open']:true};render();break}
+    case 'chrecall':{const id=b.dataset.id,ok=+b.dataset.ok;const u=S.chordUi;u.recall={...(u.recall||{}),[id]:ok?'yes':'no'};const old=chordProg(id)||{};const doc={firstSeen:old.firstSeen||today(),daysSpent:old.daysSpent||1,lastReviewed:today(),rating:old.rating||null,learned:true,exerciseResults:[...(old.exerciseResults||[]),{d:today(),type:'recall',correct:!!ok}].slice(-60)};S.chordProgress=[{id,...doc},...S.chordProgress.filter(x=>x.id!==id)];save('chordProgress/'+id,doc);render();break}
+    case 'chreveal':{const u=S.chordUi;u.open={...(u.open||{}),[b.dataset.k]:true};render();break}
+    case 'chplay':{const L=CHORD_LESSONS.find(l=>l.id===b.dataset.id);if(L)playMidis(voicingMidis(L.voicings[+b.dataset.i].frets),'chord');break}
+    case 'chrate':{const id=b.dataset.id;const old=chordProg(id)||{};const doc={firstSeen:old.firstSeen||today(),daysSpent:old.daysSpent||1,lastReviewed:today(),rating:b.dataset.r,exerciseResults:old.exerciseResults||[]};S.chordProgress=[{id,...doc},...S.chordProgress.filter(x=>x.id!==id)];save('chordProgress/'+id,doc);render();break}
+    case 'chnext':chordAdvance();render();window.scrollTo({top:0});break;
+    case 'chview':S.chordUi={view:b.dataset.id};render();window.scrollTo({top:0});break;
+    case 'chback':S.chordUi={};render();break;
+    case 'cgtoggle':{const id=b.dataset.id;S.cagedUi={...S.cagedUi,open:S.cagedUi.open===id?'':id};render();break}
+    case 'cgreveal':S.cagedUi={...S.cagedUi,['r'+b.dataset.id]:true};render();break;
+    case 'cgplay':{const st=CAGED_STEPS.find(x=>x.id===b.dataset.id);if(st)playMidis(voicingMidis(st.frets),'chord');break}
+    case 'cgdone':cagedSet(b.dataset.id,true);render();break;
+    case 'cgundo':cagedSet(b.dataset.id,false);render();break;
+    case 'earstart':earNew(b.dataset.mode);render();break;
+    case 'earplay':earPlayQ();break;
+    case 'earans':earAnswer(b.dataset.sym);break;
+    case 'earnext':earNext();break;
+    case 'earhear':earHear();break;
+    case 'earself':{const e=S.ear;if(+b.dataset.ok)e.score++;earNext();break}
+    case 'earexit':if(S.ear&&!S.ear.done&&S.ear.i>0){S.ear.total=S.ear.i}S.ear=null;render();break;
     case 'opensong':if(b.dataset.id)openSong(b.dataset.id);break;
     case 'timer':toggleTimer(b.dataset.k);break;
     case 'clean':{const it=findItem(b.dataset.k);if(it){it.clean=+b.dataset.n;saveSession();render()}break}

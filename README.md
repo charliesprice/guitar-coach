@@ -4,7 +4,8 @@ A Claude skill plus a practice app ("Fretwork") for structured guitar learning a
 
 - **`SKILL.md`** — the skill: weekly reviews, new-song suggestions from playlists, lesson-transcript ingestion, song cards.
 - **`references/`** — practice research, data model, and workflow guides the skill reads.
-- **`app/fretwork.html`** — the practice app, published as a private claude.ai artifact with a shared database. It builds a daily plan from the time you have (and from earlier sessions that day), tracks minutes, BPM and cleanliness, and shows the song stage board, skill balance and tempo progress.
+- **`app/fretwork.html`** — the practice app, published as a private claude.ai artifact with a shared database. The app also has a metronome during lessons, an Ear tab (interval training with synthesized sound), and a Chords tab (one verified chord lesson at a time). It builds a daily plan from the time you have (and from earlier sessions that day), tracks minutes, BPM and cleanliness, and shows the song stage board, skill balance and tempo progress.
+- **`curriculum/chords.json`** and **`tools/`** — the fixed chord curriculum behind the Chords tab, plus `build_chords.py` and `check_chords.py` (verifies every diagram against standard tuning).
 - **`inbox/`** — drop lesson transcripts (`inbox/lessons/`) and playlist exports (`inbox/playlists/`) here. Their contents are git-ignored.
 
 ## Install the skill
