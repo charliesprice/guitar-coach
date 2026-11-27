@@ -87,3 +87,33 @@ Written by the skill from transcripts (id = lesson date).
 ```json
 { "date": "2026-11-08", "summary": "...", "assignments": ["..."], "corrections": ["..."], "newTechniques": ["..."], "songs": ["song ids"], "nextLesson": "2026-11-18" }
 ```
+
+## Chord lessons (Chords tab)
+The curriculum is a fixed, hand-verified list in `curriculum/chords.json`. `tools/build_chords.py` builds it and embeds it in `app/fretwork.html`. `python3 tools/check_chords.py` recomputes every fret from standard tuning (E A D G B E) and fails if a diagram, note list, interval formula, inversion label or exercise answer is wrong. Run it after any change. Claude writes lesson text only. Voicings come from the hand-written lists in `tools/build_chords.py` (triads) and `tools/chords_extra.py` (seventh chords, extensions, and a scale and arpeggio for every lesson). **Not yet checked against Applied Guitar Theory or FretJam by opening their pages.** Do that before trusting the teaching text. The 17 lessons cover 8 triads, 6 seventh chords (maj7, m7, 7) and 3 extensions (add9, sus4, sus2). Each lesson also has `scale` and `arpeggio` fretboard patterns, checked by the script.
+
+### `config/chordCurriculum`
+```json
+{ "current": "a-minor", "since": "2026-11-26", "status": "active" }
+```
+The chord stays `current` until the user presses "I'm ready to move on". The app never advances it by date.
+
+### `chordProgress/<lessonId>`
+```json
+{ "firstSeen": "2026-11-26", "daysSpent": 3, "lastReviewed": "2026-11-28", "rating": "easy|ok|hard", "exerciseResults": [], "learned": true }
+```
+
+## `earLog/<id>`
+```json
+{ "date": "2026-11-26", "mode": "name|play", "correct": 7, "total": 10 }
+```
+
+## `songIdeas/<id>`
+```json
+{ "date": "2026-11-26", "chordId": "a-min7", "chord": "Am7", "text": "Loop Am7 to Cmaj7 with a slow thumb bass" }
+```
+Ideas captured in a lesson's songwriting box when no song is chosen. If a song is chosen, the idea is appended to that song's `notes` under a line `— Fretwork, DATE: idea from the CHORD lesson —`. The user's own text is never rewritten.
+
+## `config/cagedProgress`
+```json
+{ "done": ["c-shape", "a-shape"] }
+```
